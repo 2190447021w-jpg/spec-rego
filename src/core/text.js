@@ -81,7 +81,7 @@ function writeText(root, cap) {
     else if (v === true) emit('true');
     else if (v === false) emit('false');
     else if (typeof v === 'string') emit(quote(v));
-    else if (v instanceof RegoNumber) emit(v.text);
+    else if (v instanceof RegoNumber) emit(v.literal ?? v.text);
     else if (Array.isArray(v)) pushTextSeq(stack, v, ']', '[');
     else if (v instanceof RegoObject) pushTextObject(stack, v);
     else if (v instanceof RegoSet) {

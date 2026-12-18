@@ -18,6 +18,7 @@
 // first token of another text does (unless a template string's tokens are about: they start anew).
 
 import { notImplemented } from './errors.js';
+import { num } from './number.js';
 
 const PLAIN_TYPES = new Set(['ident', 'keyword', 'punct', 'number', 'string', 'eof']);
 
@@ -36,9 +37,23 @@ function drop() {
   nested = false;
 }
 
-/** The lexeme of `.`: the token the lexer core builds for a punctuation mark, noted for keywordRef. */
+// A leading dot can start a fraction (.0, .25e-2). Keep the token text
+// intact, including when the parser prepends a minus.
+function fraction(scanner, nl) {
+  const { pos: start, line, col, source } = scanner;
+  const literal = /\.\d+(?:[eE][+-]?\d+)?/y;
+  literal.lastIndex = start;
+  const text = literal.exec(source)[0];
+  while (scanner.pos < literal.lastIndex) scanner.advance();
+  if (/[a-zA-Z_]/.test(scanner.peek())) scanner.fail('invalid character after number');
+  return { type: 'number', value: num(text), text, start, end: scanner.pos, line, col, nl };
+}
+
+/** A dot directly after a term always starts a ref. Only note punctuation for keywordRef. */
 export function lexDot(scanner, nl) {
   if (first !== null) drop();
+  const before = scanner.source[scanner.pos - 1] ?? '';
+  if (/\d/.test(scanner.peek(1)) && !/[\w.\])}"\x60]/.test(before)) return fraction(scanner, nl);
   let text = texts.find((known) => known.scanner === scanner);
   if (text === undefined) {
     text = { scanner, dots: new Map() };

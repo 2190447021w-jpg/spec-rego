@@ -1,5 +1,5 @@
 // Rego numbers (DESIGN.md "Values"). OPA's ast.Number is the number's decimal text, and so is a RegoNumber: `text`
-// is a JSON number exactly as it was written or computed (`1`, `1.0`, `1e3`, `-0.5`, an integer of 40 digits), never
+// is the JSON form of the number as written or computed (`1`, `1.0`, `1e3`, `-0.5`, an integer of 40 digits), never
 // rounded to a double. Two numbers are equal when their values are, whatever their texts: 1, 1.0 and 1e0 are one
 // value, one object key and one set element. This file is the exact comparison and the canonical key; the arithmetic,
 // and the text a computed number prints as, are the arithmetic leaf's.
@@ -11,6 +11,12 @@ const NUMBER_TEXT = /^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$/;
 /** A Rego number: `text` is its JSON number text. Construct with num(). */
 export class RegoNumber {
   constructor(text) {
+    // Rego also accepts .5 and -.5. Keep their spelling for Rego text,
+    // and supply the integer part required for JSON and decimalOf.
+    if (typeof text === 'string' && /^-?\./.test(text)) {
+      this.literal = text;
+      text = text.replace('.', '0.');
+    }
     if (!isNumberText(text)) throw new InternalError(`not a JSON number: ${String(text)}`);
     this.text = text;
     Object.freeze(this);
